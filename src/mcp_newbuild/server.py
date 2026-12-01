@@ -15,6 +15,7 @@ import os
 from typing import Annotated, Any
 
 from fastmcp import FastMCP
+from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from . import __version__
@@ -39,12 +40,21 @@ DISCLAIMER = (
 mcp: FastMCP = FastMCP(
     name="atomno-mcp-newbuild",
     instructions=(
-        "Russian new-build MCP. Official EISZHS API uses the client's "
-        "client_id and client_secret. Method specification is behind the "
-        "contract — we do not invent endpoints. Without credentials the tools "
-        "refuse honestly, not with an empty card. We have no EISZHS contract "
-        "of our own; live client keys have not been verified. Advisory only."
+        "По застройщику укажите ИНН или ОГРН, по конкретному объекту — его ID в ЕИСЖС. "
+        "Для поиска объектов по фильтрам используйте list_new_buildings. "
+        "С ключом MCP_NEWBUILD_API_KEY клиент может обратиться к размещению ATOMNO. "
+        "Полная пара client_id/client_secret ЕИСЖС выбирает режим договора клиента. "
+        "В этом режиме все инструменты возвращают ready=false и error=spec_closed "
+        "без запроса к ЕИСЖС, поскольку методы закрыты договором. "
+        "Без настроенного доступа возвращается source_not_configured. Размещение ATOMNO "
+        "возвращает свой результат или статус недоступности; 401/403 означают invalid_credentials. "
+        "Сообщайте об отсутствии доступа отдельно от отсутствия совпадений."
     ),
+)
+
+# Hosted reads can consume the customer's request quota.
+HOSTED_LOOKUP = ToolAnnotations(
+    readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
 )
 
 _client: NewbuildClient | None = None
@@ -161,60 +171,85 @@ async def _call(fn) -> dict[str, Any]:
     return await fn(client)
 
 
-@mcp.tool
+@mcp.tool(annotations=HOSTED_LOOKUP)
 async def check_developer(
-    ident: Annotated[str, Field(min_length=1, description="ИНН или ОГРН застройщика (юрлица).")],
+    ident: Annotated[str, Field(min_length=1, description="ИНН или ОГРН юрлица-застройщика.")],
 ) -> dict[str, Any]:
-    """Карточка застройщика: ключ ЕИСЖС клиента или честный отказ. Описание методов закрыто — запрос не выдумываем."""
+    """Запросить карточку юрлица-застройщика по ИНН или ОГРН.
+
+    Используйте для проверки конкретного юрлица. Для поиска его объектов подходит
+    list_new_buildings с ИНН. Возвращает ответ размещения ATOMNO при доступном
+    источнике. Закрытая спецификация ЕИСЖС или отсутствие доступа дают ready=false.
+    """
     return await _source_or_hosted(
         "check_developer",
         lambda: _call(lambda c: c.developer(ident)),
     )
 
 
-@mcp.tool
+@mcp.tool(annotations=HOSTED_LOOKUP)
 async def get_project_declaration(
-    object_id: Annotated[str, Field(min_length=1, description="Идентификатор объекта (строящегося дома/ЖК) в ЕИСЖС.")],
+    object_id: Annotated[str, Field(min_length=1, description="ID дома или объекта строительства в ЕИСЖС.")],
 ) -> dict[str, Any]:
-    """Проектная декларация: ключ ЕИСЖС клиента или честный отказ. Описание методов закрыто."""
+    """Запросить сведения о проектной декларации конкретного объекта по его ID в ЕИСЖС.
+
+    Используйте для вопроса о декларации дома или объекта строительства. Ответ
+    размещения ATOMNO справочный. При закрытой спецификации ЕИСЖС или отсутствии
+    доступа возвращается ready=false.
+    """
     return await _source_or_hosted(
         "get_project_declaration",
         lambda: _call(lambda c: c.declaration(object_id)),
     )
 
 
-@mcp.tool
+@mcp.tool(annotations=HOSTED_LOOKUP)
 async def check_escrow(
-    object_id: Annotated[str, Field(min_length=1, description="Идентификатор объекта в ЕИСЖС.")],
+    object_id: Annotated[str, Field(min_length=1, description="ID объекта в ЕИСЖС для проверки схемы расчётов.")],
 ) -> dict[str, Any]:
-    """Эскроу: ключ ЕИСЖС клиента или честный отказ. Описание методов закрыто."""
+    """Запросить сведения об использовании эскроу по ID объекта в ЕИСЖС.
+
+    Используйте для вопроса о схеме расчётов по конкретному дому. Для поиска
+    нескольких домов с эскроу подходит list_new_buildings. При закрытом доступе
+    возвращается ready=false, по которому нельзя заключить, что эскроу отсутствует.
+    """
     return await _source_or_hosted(
         "check_escrow",
         lambda: _call(lambda c: c.escrow(object_id)),
     )
 
 
-@mcp.tool
+@mcp.tool(annotations=HOSTED_LOOKUP)
 async def check_construction_permit(
-    object_id: Annotated[str, Field(min_length=1, description="Идентификатор объекта в ЕИСЖС.")],
+    object_id: Annotated[str, Field(min_length=1, description="ID объекта, разрешение на строительство которого проверяется.")],
 ) -> dict[str, Any]:
-    """Разрешение на строительство: ключ ЕИСЖС клиента или честный отказ. Описание методов закрыто."""
+    """Запросить сведения о разрешении на строительство по ID объекта в ЕИСЖС.
+
+    Используйте, когда вопрос касается разрешения по конкретному объекту.
+    Сведения проекта запрашиваются через get_project_declaration. При закрытой
+    спецификации ЕИСЖС или отсутствии доступа возвращается ready=false.
+    """
     return await _source_or_hosted(
         "check_construction_permit",
         lambda: _call(lambda c: c.permit(object_id)),
     )
 
 
-@mcp.tool
+@mcp.tool(annotations=HOSTED_LOOKUP)
 async def list_new_buildings(
-    region: Annotated[str | None, Field(default=None, description="Регион/субъект РФ для фильтрации.")] = None,
-    developer_inn: Annotated[str | None, Field(default=None, description="ИНН застройщика — все объекты его портфеля.")] = None,
-    commissioning_year: Annotated[int | None, Field(default=None, ge=2000, le=2100, description="Год планируемого ввода в эксплуатацию.")] = None,
-    stage: Annotated[str | None, Field(default=None, description="Этап строительства (напр. «котлован», «монтаж этажей»).")] = None,
-    escrow: Annotated[bool | None, Field(default=None, description="Только объекты через эскроу (true) / без эскроу (false).")] = None,
-    limit: Annotated[int, Field(default=20, ge=1, le=100, description="Максимум результатов.")] = 20,
+    region: Annotated[str | None, Field(default=None, description="Регион строительства, например Москва.")] = None,
+    developer_inn: Annotated[str | None, Field(default=None, description="ИНН юрлица для отбора его объектов.")] = None,
+    commissioning_year: Annotated[int | None, Field(default=None, ge=2000, le=2100, description="Планируемый год ввода объекта в эксплуатацию.")] = None,
+    stage: Annotated[str | None, Field(default=None, description="Этап строительства, например «монтаж этажей».")] = None,
+    escrow: Annotated[bool | None, Field(default=None, description="true — объекты с эскроу, false — без эскроу, null — любой вариант.")] = None,
+    limit: Annotated[int, Field(default=20, ge=1, le=100, description="Верхняя граница числа объектов в ответе, по умолчанию 20.")] = 20,
 ) -> dict[str, Any]:
-    """Каталог объектов: ключ ЕИСЖС клиента или честный отказ. Описание методов закрыто."""
+    """Запросить список строящихся объектов по фильтрам без заранее известного ID.
+
+    Можно сочетать регион, ИНН застройщика, планируемый год ввода, этап и эскроу.
+    limit ограничивает число объектов в ответе размещения ATOMNO. При закрытой
+    спецификации ЕИСЖС или отсутствии доступа возвращается ready=false.
+    """
     return await _source_or_hosted(
         "list_new_buildings",
         lambda: _call(
@@ -225,11 +260,16 @@ async def list_new_buildings(
     )
 
 
-@mcp.tool
+@mcp.tool(annotations=HOSTED_LOOKUP)
 async def get_developer_risk_summary(
-    inn: Annotated[str, Field(min_length=1, description="ИНН застройщика.")],
+    inn: Annotated[str, Field(min_length=1, description="ИНН юрлица-застройщика для запроса факторов риска.")],
 ) -> dict[str, Any]:
-    """Сводка риска: ключ ЕИСЖС клиента или честный отказ. Описание методов закрыто."""
+    """Запросить справочную сводку факторов риска по ИНН юрлица-застройщика.
+
+    Для базовой карточки юрлица по ИНН или ОГРН используйте check_developer.
+    Сводка размещения ATOMNO служит для дальнейшей проверки источников. При закрытой
+    спецификации ЕИСЖС или отсутствии доступа возвращается ready=false.
+    """
     return await _source_or_hosted(
         "get_developer_risk_summary",
         lambda: _call(lambda c: c.developer_risk(inn)),
