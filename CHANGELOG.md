@@ -3,6 +3,12 @@
 Все заметные изменения фиксируются здесь. Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
 версии — [SemVer](https://semver.org/lang/ru/).
 
+## [0.1.7] — 2027-01-01
+
+### Fixed
+
+- Уточнили, что подключение к ЕИСЖС ещё в разработке. Реквизиты договора сами по себе не позволяют получить данные. Из примера локального запуска убрали ввод секретов.
+
 ## [0.1.6] — 2026-11-23
 
 ### Fixed
@@ -31,3 +37,5 @@
 - Обязательный дисклеймер о справочном характере данных (не инвестиционная рекомендация) в каждом ответе.
 - CLI argparse (`--help/--version/--transport/--host/--port/--log-level`), env `MCP_NEWBUILD_*`.
 - Метаданные для офиц. MCP Registry (`server.json` + workflow OIDC + маркер `mcp-name`), `glama.json`, `Dockerfile`.
+
+[0.1.7]: https://github.com/atomno-mcp/mcp-newbuild/releases/tag/v0.1.7

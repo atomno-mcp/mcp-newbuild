@@ -4,8 +4,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "atomno-mcp-newbuild"
-version = "0.1.6"
-description = "MCP for Russian new-builds on the client's EISZHS contract. Method spec is closed; no invented API."
+version = "0.1.7"
+description = "Russian new buildings. EISZHS integration is incomplete. Contract credentials do not enable lookup."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -66,6 +66,9 @@ atomno-mcp-newbuild = "mcp_newbuild.server:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/mcp_newbuild"]
 include = ["src/mcp_newbuild/py.typed"]
+
+[tool.hatch.build.targets.sdist]
+exclude = [".coverage", ".coverage.*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

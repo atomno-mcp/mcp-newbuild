@@ -4,5 +4,5 @@
     "atomnos"
   ],
   "name": "mcp-newbuild",
-  "description": "New-build MCP on the client's EISZHS contract. Spec is closed."
+  "description": "Russian new buildings. EISZHS integration is incomplete. Contract credentials do not enable lookup."
 }

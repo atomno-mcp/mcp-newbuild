@@ -2,18 +2,18 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.atomno-mcp/mcp-newbuild",
   "title": "mcp-newbuild",
-  "description": "New-build MCP on the client's EISZHS contract. Spec is closed.",
+  "description": "Russian new buildings. EISZHS integration is incomplete. Contract credentials do not enable lookup.",
   "repository": {
     "url": "https://github.com/atomno-mcp/mcp-newbuild",
     "source": "github"
   },
-  "version": "0.1.6",
+  "version": "0.1.7",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "atomno-mcp-newbuild",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"
@@ -21,19 +21,19 @@
       "environmentVariables": [
         {
           "name": "MCP_NEWBUILD_EISZHS_CLIENT_ID",
-          "description": "client_id from the client's EISZHS API contract.",
+          "description": "Optional contract client ID. Does not enable EISZHS queries.",
           "isRequired": false,
           "isSecret": false
         },
         {
           "name": "MCP_NEWBUILD_EISZHS_CLIENT_SECRET",
-          "description": "client_secret from the client's EISZHS API contract.",
+          "description": "Optional contract secret. Not needed to start the client.",
           "isRequired": false,
           "isSecret": true
         },
         {
           "name": "MCP_NEWBUILD_API_KEY",
-          "description": "Optional key for Atomno hosted placement. Not an EISZHS key.",
+          "description": "Optional Atomno service key. Does not enable EISZHS access.",
           "isRequired": false,
           "isSecret": true
         }
